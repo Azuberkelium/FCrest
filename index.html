@@ -1,0 +1,525 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Football Crest Trivia</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- Babel for in-browser JSX transpilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    animation: {
+                        shake: 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both',
+                        pulseFast: 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        fadeIn: 'fadeIn 0.3s ease-out forwards',
+                        slideUp: 'slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards'
+                    },
+                    keyframes: {
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(4px, 0, 0)' }
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { 
+            background-color: #0f172a; 
+            color: #f8fafc; 
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col items-center">
+
+    <div id="root" class="w-full max-w-lg px-4 py-6 md:py-12 min-h-screen flex flex-col relative z-10"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- ENRICHED GAME DATA ---
+        const TEAMS = [
+            // Premier League (Tier 1)
+            { id: 57, name: "Arsenal", league: "EPL", founded: 1886, trophies: "13x League Titles, 14x FA Cups (Record), 2x League Cups, 1x Cup Winners' Cup" }, 
+            { id: 58, name: "Aston Villa", league: "EPL", founded: 1874, trophies: "7x League Titles, 7x FA Cups, 5x League Cups, 1x European Cup (1982)" },
+            { id: 1044, name: "Bournemouth", league: "EPL", founded: 1899, trophies: "1x Championship (2015), 1x League One (1987)" }, 
+            { id: 402, name: "Brentford", league: "EPL", founded: 1889, trophies: "1x Second Division (1935)" },
+            { id: 397, name: "Brighton", league: "EPL", founded: 1901, trophies: "1x Charity Shield (1910)" }, 
+            { id: 61, name: "Chelsea", league: "EPL", founded: 1905, trophies: "6x League Titles, 8x FA Cups, 2x Champions League (2012, 2021), 2x Europa League" },
+            { id: 354, name: "Crystal Palace", league: "EPL", founded: 1905, trophies: "2x Championship (1979, 1994)" }, 
+            { id: 62, name: "Everton", league: "EPL", founded: 1878, trophies: "9x League Titles, 5x FA Cups, 1x Cup Winners' Cup (1985)" },
+            { id: 63, name: "Fulham", league: "EPL", founded: 1879, trophies: "3x Championship, 1x Intertoto Cup (2002)" }, 
+            { id: 46, name: "Leicester City", league: "EPL", founded: 1884, trophies: "1x Premier League (2016), 1x FA Cup (2021), 3x League Cups" },
+            { id: 64, name: "Liverpool", league: "EPL", founded: 1892, trophies: "19x League Titles, 8x FA Cups, 10x League Cups, 6x Champions League, 3x UEFA Cups" }, 
+            { id: 65, name: "Manchester City", league: "EPL", founded: 1880, trophies: "10x League Titles, 7x FA Cups, 8x League Cups, 1x Champions League (2023)" },
+            { id: 66, name: "Manchester United", league: "EPL", founded: 1878, trophies: "20x League Titles, 13x FA Cups, 6x League Cups, 3x Champions League" }, 
+            { id: 67, name: "Newcastle United", league: "EPL", founded: 1892, trophies: "4x League Titles, 6x FA Cups, 1x Inter-Cities Fairs Cup (1969)" },
+            { id: 351, name: "Nottingham Forest", league: "EPL", founded: 1865, trophies: "1x League Title (1978), 2x FA Cups, 4x League Cups, 2x European Cups" }, 
+            { id: 340, name: "Southampton", league: "EPL", founded: 1885, trophies: "1x FA Cup (1976)" },
+            { id: 73, name: "Tottenham Hotspur", league: "EPL", founded: 1882, trophies: "2x League Titles, 8x FA Cups, 4x League Cups, 2x UEFA Cups" }, 
+            { id: 563, name: "West Ham United", league: "EPL", founded: 1895, trophies: "3x FA Cups, 1x Cup Winners' Cup (1965), 1x Conference League (2023)" },
+            { id: 76, name: "Wolverhampton", league: "EPL", founded: 1877, trophies: "3x League Titles, 4x FA Cups, 2x League Cups" },
+            
+            // Championship (Tier 2)
+            { id: 341, name: "Leeds United", league: "Championship", founded: 1919, trophies: "3x League Titles, 1x FA Cup (1972), 1x League Cup" }, 
+            { id: 71, name: "Sunderland", league: "Championship", founded: 1879, trophies: "6x League Titles, 2x FA Cups" },
+            { id: 343, name: "Sheffield Wednesday", league: "Championship", founded: 1867, trophies: "4x League Titles, 3x FA Cups, 1x League Cup" }, 
+            { id: 356, name: "Sheffield United", league: "Championship", founded: 1889, trophies: "1x League Title (1898), 4x FA Cups" },
+            { id: 74, name: "West Bromwich", league: "Championship", founded: 1878, trophies: "1x League Title (1920), 5x FA Cups, 1x League Cup" }, 
+            { id: 68, name: "Norwich City", league: "Championship", founded: 1902, trophies: "2x League Cups (1962, 1985)" },
+            { id: 342, name: "Middlesbrough", league: "Championship", founded: 1876, trophies: "1x League Cup (2004)" }, 
+            { id: 1076, name: "Coventry City", league: "Championship", founded: 1883, trophies: "1x FA Cup (1987)" },
+            { id: 59, name: "Blackburn Rovers", league: "Championship", founded: 1875, trophies: "3x League Titles (last: 1995), 6x FA Cups, 1x League Cup" }, 
+            { id: 69, name: "QPR", league: "Championship", founded: 1882, trophies: "1x League Cup (1967)" },
+            { id: 322, name: "Hull City", league: "Championship", founded: 1904, trophies: "FA Cup Runners-up (2014)" }, 
+            { id: 72, name: "Swansea City", league: "Championship", founded: 1912, trophies: "1x League Cup (2013)" },
+            
+            // La Liga (Tier 1)
+            { id: 86, name: "Real Madrid", league: "La Liga", founded: 1902, trophies: "36x La Liga, 20x Copa del Rey, 15x Champions League (Record)" }, 
+            { id: 81, name: "Barcelona", league: "La Liga", founded: 1899, trophies: "27x La Liga, 31x Copa del Rey, 5x Champions League" },
+            { id: 78, name: "Atletico Madrid", league: "La Liga", founded: 1903, trophies: "11x La Liga, 10x Copa del Rey, 3x Europa League" }, 
+            { id: 77, name: "Athletic Bilbao", league: "La Liga", founded: 1898, trophies: "8x La Liga, 24x Copa del Rey" },
+            { id: 95, name: "Valencia", league: "La Liga", founded: 1919, trophies: "6x La Liga, 8x Copa del Rey, 1x UEFA Cup (2004)" }, 
+            { id: 559, name: "Sevilla", league: "La Liga", founded: 1890, trophies: "1x La Liga, 5x Copa del Rey, 7x Europa League (Record)" },
+            { id: 92, name: "Real Sociedad", league: "La Liga", founded: 1909, trophies: "2x La Liga (1981, 1982), 3x Copa del Rey" }, 
+            { id: 94, name: "Villarreal", league: "La Liga", founded: 1923, trophies: "1x Europa League (2021)" },
+            { id: 90, name: "Real Betis", league: "La Liga", founded: 1907, trophies: "1x La Liga (1935), 3x Copa del Rey" }, 
+            { id: 558, name: "Celta Vigo", league: "La Liga", founded: 1923, trophies: "1x Intertoto Cup (2000)" },
+            
+            // Segunda Division (Tier 2)
+            { id: 'eibar', name: "Eibar", league: "Segunda Div", founded: 1940, trophies: "1x Segunda Division (2014)", crest: "https://upload.wikimedia.org/wikipedia/en/3/3b/SD_Eibar_logo.svg" },
+            { id: 'oviedo', name: "Real Oviedo", league: "Segunda Div", founded: 1926, trophies: "5x Segunda Division", crest: "https://upload.wikimedia.org/wikipedia/en/f/f2/Real_Oviedo_logo.svg" },
+            { id: 'gijon', name: "Sporting Gijon", league: "Segunda Div", founded: 1905, trophies: "5x Segunda Division", crest: "https://upload.wikimedia.org/wikipedia/en/e/e1/Real_Sporting_de_Gij%C3%B3n_logo.svg" },
+            { id: 'zaragoza', name: "Real Zaragoza", league: "Segunda Div", founded: 1932, trophies: "6x Copa del Rey, 1x Cup Winners' Cup (1995)", crest: "https://upload.wikimedia.org/wikipedia/en/1/1b/Real_Zaragoza_logo.svg" },
+            
+            // Serie A (Tier 1)
+            { id: 109, name: "Juventus", league: "Serie A", founded: 1897, trophies: "36x Serie A (Record), 15x Coppa Italia, 2x Champions League" }, 
+            { id: 108, name: "Inter Milan", league: "Serie A", founded: 1908, trophies: "20x Serie A, 9x Coppa Italia, 3x Champions League" },
+            { id: 98, name: "AC Milan", league: "Serie A", founded: 1899, trophies: "19x Serie A, 5x Coppa Italia, 7x Champions League" }, 
+            { id: 113, name: "Napoli", league: "Serie A", founded: 1926, trophies: "3x Serie A, 6x Coppa Italia, 1x UEFA Cup" },
+            { id: 100, name: "AS Roma", league: "Serie A", founded: 1927, trophies: "3x Serie A, 9x Coppa Italia, 1x Conference League" }, 
+            { id: 110, name: "Lazio", league: "Serie A", founded: 1900, trophies: "2x Serie A, 7x Coppa Italia, 1x Cup Winners' Cup" },
+            { id: 99, name: "Fiorentina", league: "Serie A", founded: 1926, trophies: "2x Serie A, 6x Coppa Italia, 1x Cup Winners' Cup" }, 
+            { id: 102, name: "Atalanta", league: "Serie A", founded: 1907, trophies: "1x Coppa Italia, 1x Europa League (2024)" },
+            
+            // Serie B (Tier 2)
+            { id: 'sampdoria', name: "Sampdoria", league: "Serie B", founded: 1946, trophies: "1x Serie A (1991), 4x Coppa Italia, 1x Cup Winners' Cup", crest: "https://upload.wikimedia.org/wikipedia/en/d/d2/U.C._Sampdoria_logo.svg" },
+            { id: 'palermo', name: "Palermo", league: "Serie B", founded: 1900, trophies: "5x Serie B", crest: "https://upload.wikimedia.org/wikipedia/en/0/07/Palermo_FC_logo.svg" },
+            { id: 'bari', name: "Bari", league: "Serie B", founded: 1908, trophies: "3x Serie B", crest: "https://upload.wikimedia.org/wikipedia/en/3/36/SSC_Bari_logo.svg" },
+            { id: 'cremonese', name: "Cremonese", league: "Serie B", founded: 1903, trophies: "4x Serie C", crest: "https://upload.wikimedia.org/wikipedia/en/9/90/US_Cremonese_logo.svg" },
+
+            // Ligue 1 (Tier 1)
+            { id: 524, name: "Paris Saint-Germain", league: "Ligue 1", founded: 1970, trophies: "12x Ligue 1 (Record), 15x Coupe de France" }, 
+            { id: 516, name: "Marseille", league: "Ligue 1", founded: 1899, trophies: "9x Ligue 1, 10x Coupe de France, 1x Champions League (1993)" },
+            { id: 523, name: "Lyon", league: "Ligue 1", founded: 1950, trophies: "7x Ligue 1, 5x Coupe de France" }, 
+            { id: 548, name: "Monaco", league: "Ligue 1", founded: 1924, trophies: "8x Ligue 1, 5x Coupe de France" },
+            { id: 521, name: "Lille", league: "Ligue 1", founded: 1944, trophies: "4x Ligue 1, 6x Coupe de France" }, 
+            { id: 522, name: "Nice", league: "Ligue 1", founded: 1904, trophies: "4x Ligue 1, 3x Coupe de France" },
+            
+            // Ligue 2 (Tier 2)
+            { id: 'bordeaux', name: "Bordeaux", league: "Ligue 2", founded: 1881, trophies: "6x Ligue 1, 4x Coupe de France", crest: "https://upload.wikimedia.org/wikipedia/en/2/2e/FC_Girondins_de_Bordeaux_logo.svg" },
+            { id: 'amiens', name: "Amiens SC", league: "Ligue 2", founded: 1901, trophies: "Coupe de France Runners-up (2001)", crest: "https://upload.wikimedia.org/wikipedia/en/f/f6/Amiens_SC_Logo.svg" },
+            { id: 'parisfc', name: "Paris FC", league: "Ligue 2", founded: 1969, trophies: "1x Championnat National", crest: "https://upload.wikimedia.org/wikipedia/en/4/4a/Paris_FC_logo.svg" },
+            { id: 'guingamp', name: "Guingamp", league: "Ligue 2", founded: 1912, trophies: "2x Coupe de France (2009, 2014)", crest: "https://upload.wikimedia.org/wikipedia/en/6/6f/EA_Guingamp_logo.svg" },
+
+            // Primeira Liga (Tier 1)
+            { id: 'benfica', name: "Benfica", league: "Primeira Liga", founded: 1904, trophies: "38x Primeira Liga (Record), 26x Taça de Portugal, 2x European Cups", crest: "https://upload.wikimedia.org/wikipedia/en/a/a2/SL_Benfica_logo.svg" },
+            { id: 'porto', name: "FC Porto", league: "Primeira Liga", founded: 1893, trophies: "30x Primeira Liga, 20x Taça de Portugal, 2x Champions League", crest: "https://upload.wikimedia.org/wikipedia/en/f/f1/FC_Porto.svg" },
+            { id: 'sporting', name: "Sporting CP", league: "Primeira Liga", founded: 1906, trophies: "20x Primeira Liga, 17x Taça de Portugal", crest: "https://upload.wikimedia.org/wikipedia/en/e/e2/Sporting_Clube_de_Portugal_logo.svg" },
+            { id: 'braga', name: "SC Braga", league: "Primeira Liga", founded: 1921, trophies: "3x Taça de Portugal, Europa League Runners-up (2011)", crest: "https://upload.wikimedia.org/wikipedia/en/f/f3/SC_Braga_logo.svg" },
+            
+            // Liga Portugal 2 (Tier 2)
+            { id: 'maritimo', name: "Maritimo", league: "Liga 2", founded: 1910, trophies: "1x Campeonato de Portugal", crest: "https://upload.wikimedia.org/wikipedia/en/d/dd/CS_Mar%C3%ADtimo_logo.svg" },
+            { id: 'pacos', name: "Pacos de Ferreira", league: "Liga 2", founded: 1950, trophies: "4x Liga Portugal 2", crest: "https://upload.wikimedia.org/wikipedia/en/7/75/FC_Pa%C3%A7os_de_Ferreira_logo.svg" },
+            { id: 'santaclara', name: "Santa Clara", league: "Liga 2", founded: 1927, trophies: "1x Liga Portugal 2", crest: "https://upload.wikimedia.org/wikipedia/en/4/46/CD_Santa_Clara_logo.svg" },
+
+            // Saudi Pro League (Tier 1)
+            { id: 'alhilal', name: "Al Hilal", league: "Saudi Pro", founded: 1957, trophies: "19x Saudi Pro League, 11x King's Cup, 4x AFC Champions League (Record)", crest: "https://upload.wikimedia.org/wikipedia/en/2/2e/Al_Hilal_SFC_Logo.svg" },
+            { id: 'alnassr', name: "Al Nassr", league: "Saudi Pro", founded: 1955, trophies: "9x Saudi Pro League, 6x King's Cup", crest: "https://upload.wikimedia.org/wikipedia/en/b/b8/Al_Nassr_FC_logo.svg" },
+            { id: 'alittihad', name: "Al Ittihad", league: "Saudi Pro", founded: 1927, trophies: "9x Saudi Pro League, 9x King's Cup, 2x AFC Champions League", crest: "https://upload.wikimedia.org/wikipedia/en/a/a0/Al-Ittihad_Club_Logo.svg" },
+            { id: 'alahli', name: "Al Ahli", league: "Saudi Pro", founded: 1937, trophies: "3x Saudi Pro League, 13x King's Cup", crest: "https://upload.wikimedia.org/wikipedia/en/e/e3/Al_Ahli_Saudi_FC_logo.svg" },
+            
+            // Saudi First Division (Tier 2)
+            { id: 'alqadsiah', name: "Al-Qadsiah", league: "Saudi FDL", founded: 1967, trophies: "1x Crown Prince Cup, 1x Asian Cup Winners' Cup", crest: "https://upload.wikimedia.org/wikipedia/en/8/82/Al-Qadsiah_FC_logo.svg" },
+            { id: 'alorobah', name: "Al-Orobah", league: "Saudi FDL", founded: 1999, trophies: "1x Saudi First Division", crest: "https://upload.wikimedia.org/wikipedia/en/d/d9/Al-Orobah_FC_logo.svg" },
+            { id: 'aladalah', name: "Al-Adalah", league: "Saudi FDL", founded: 1984, trophies: "Promoted to Pro League (2019, 2022)", crest: "https://upload.wikimedia.org/wikipedia/en/0/0d/Al-Adalah_FC_logo.svg" }
+        ];
+
+        // League Progression Logic
+        const LEAGUE_STRUCTURE = [
+            { country: '🏴󠁧󠁢󠁥󠁮󠁧󠁿 England', tiers: [
+                { id: 'EPL', name: 'Premier League', style: 'bg-sky-600', unlocks: 'Championship' },
+                { id: 'Championship', name: 'Championship', style: 'bg-rose-600' }
+            ]},
+            { country: '🇪🇸 Spain', tiers: [
+                { id: 'La Liga', name: 'La Liga', style: 'bg-orange-600', unlocks: 'Segunda Div' },
+                { id: 'Segunda Div', name: 'Segunda Division', style: 'bg-amber-600' }
+            ]},
+            { country: '🇮🇹 Italy', tiers: [
+                { id: 'Serie A', name: 'Serie A', style: 'bg-blue-700', unlocks: 'Serie B' },
+                { id: 'Serie B', name: 'Serie B', style: 'bg-indigo-500' }
+            ]},
+            { country: '🇫🇷 France', tiers: [
+                { id: 'Ligue 1', name: 'Ligue 1', style: 'bg-yellow-500 text-slate-900', unlocks: 'Ligue 2' },
+                { id: 'Ligue 2', name: 'Ligue 2', style: 'bg-lime-500 text-slate-900' }
+            ]},
+            { country: '🇵🇹 Portugal', tiers: [
+                { id: 'Primeira Liga', name: 'Primeira Liga', style: 'bg-red-700', unlocks: 'Liga 2' },
+                { id: 'Liga 2', name: 'Liga Portugal 2', style: 'bg-red-500' }
+            ]},
+            { country: '🇸🇦 Saudi Arabia', tiers: [
+                { id: 'Saudi Pro', name: 'Saudi Pro', style: 'bg-emerald-700', unlocks: 'Saudi FDL' },
+                { id: 'Saudi FDL', name: 'Saudi FDL', style: 'bg-emerald-500' }
+            ]}
+        ];
+
+        const INITIAL_UNLOCKED = ['EPL', 'La Liga', 'Serie A', 'Ligue 1', 'Primeira Liga', 'Saudi Pro'];
+
+        // --- ICONS ---
+        const CheckCircle = () => <svg className="h-6 w-6 ml-2 text-emerald-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>;
+        const XCircle = () => <svg className="h-6 w-6 ml-2 text-rose-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>;
+        const LockIcon = () => <svg className="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>;
+        const BookIcon = () => <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>;
+
+        const LivesDisplay = ({ lives }) => (
+            <div className="flex space-x-1">
+                {[1, 2, 3].map(i => (
+                    <span key={i} className={`text-xl transition-all duration-300 ${i <= lives ? 'text-rose-500 scale-100' : 'text-slate-700 opacity-50 scale-75'}`}>
+                        {i <= lives ? '❤️' : '🖤'}
+                    </span>
+                ))}
+            </div>
+        );
+
+        // --- IMPROVED IMAGE COMPONENT (No more broken crests) ---
+        const LogoImage = ({ team, sizeClass = "w-48 h-48", className="" }) => {
+            const [stage, setStage] = useState(0); 
+
+            useEffect(() => { setStage(0); }, [team.id]);
+
+            const getSrc = () => {
+                if (stage === 0) return team.crest || `https://crests.football-data.org/${team.id}.svg`;
+                if (stage === 1) return `https://crests.football-data.org/${team.id}.png`;
+                return null;
+            };
+
+            const handleError = () => {
+                if (stage < 2) setStage(stage + 1);
+            };
+
+            if (stage >= 2) {
+                return (
+                    <div className={`relative ${sizeClass} mx-auto bg-slate-800 rounded-3xl p-4 flex flex-col items-center justify-center border-2 border-slate-700 shadow-inner ${className}`}>
+                        <svg className="w-12 h-12 mb-2 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 text-center leading-tight">{team.name}</span>
+                    </div>
+                );
+            }
+
+            return (
+                <div className={`relative ${sizeClass} mx-auto bg-white/5 rounded-3xl p-4 flex items-center justify-center backdrop-blur-md border border-slate-700 shadow-2xl transition-all ${className}`}>
+                    <div className="absolute inset-0 bg-indigo-500/20 blur-2xl rounded-full -z-10"></div>
+                    <img 
+                        src={getSrc()} 
+                        alt={`${team.name} Crest`} 
+                        className="max-w-full max-h-full object-contain drop-shadow-2xl z-10"
+                        onError={handleError}
+                    />
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [gameState, setGameState] = useState('MENU'); 
+            const [unlockedLeagues, setUnlockedLeagues] = useState(INITIAL_UNLOCKED);
+            const [selectedLeague, setSelectedLeague] = useState(null);
+            const [teamsPool, setTeamsPool] = useState([]);
+            const [remainingTeams, setRemainingTeams] = useState([]);
+            
+            const [lives, setLives] = useState(3);
+            const [score, setScore] = useState(0);
+            const [question, setQuestion] = useState(null);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            
+            const [searchTerm, setSearchTerm] = useState('');
+
+            const startGame = (leagueId) => {
+                if (!unlockedLeagues.includes(leagueId)) return;
+
+                const pool = TEAMS.filter(t => t.league === leagueId);
+                const shuffledPool = [...pool].sort(() => 0.5 - Math.random());
+                
+                setSelectedLeague(leagueId);
+                setTeamsPool(pool);
+                setRemainingTeams(shuffledPool);
+                setScore(0);
+                setLives(3);
+                
+                generateNextQuestion(shuffledPool, pool);
+                setGameState('PLAYING');
+            };
+
+            const generateNextQuestion = (currentRemaining, fullPool) => {
+                const correctTeam = currentRemaining[0];
+                const newRemaining = currentRemaining.slice(1);
+                setRemainingTeams(newRemaining);
+                
+                const distractorsPool = fullPool.filter(t => t.id !== correctTeam.id);
+                const shuffledDistractors = [...distractorsPool].sort(() => 0.5 - Math.random());
+                
+                const choices = [correctTeam, ...shuffledDistractors.slice(0, 3)].sort(() => 0.5 - Math.random());
+                
+                setQuestion({ correctTeam, choices, isLast: newRemaining.length === 0 });
+                setSelectedAnswer(null);
+            };
+
+            const handleAnswer = (team) => {
+                if (selectedAnswer) return; 
+                setSelectedAnswer(team);
+                if (team.id === question.correctTeam.id) {
+                    setScore(s => s + 1);
+                } else {
+                    setLives(l => l - 1);
+                }
+            };
+
+            const handleNext = () => {
+                if (lives === 0) {
+                    setGameState('GAME_OVER');
+                } else if (question.isLast) {
+                    // Unlock Next Tier Logic
+                    let unlockedAny = false;
+                    LEAGUE_STRUCTURE.forEach(country => {
+                        const tierData = country.tiers.find(t => t.id === selectedLeague);
+                        if (tierData && tierData.unlocks && !unlockedLeagues.includes(tierData.unlocks)) {
+                            setUnlockedLeagues(prev => [...prev, tierData.unlocks]);
+                            unlockedAny = true;
+                        }
+                    });
+                    setGameState('LEAGUE_COMPLETE');
+                } else {
+                    generateNextQuestion(remainingTeams, teamsPool);
+                }
+            };
+
+            const getButtonClass = (team) => {
+                let base = "w-full text-left px-5 py-3 md:py-4 rounded-xl font-bold text-sm md:text-lg transition-all duration-300 border-2 flex items-center justify-between ";
+                if (!selectedAnswer) return base + "border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700 hover:border-indigo-400 shadow-md";
+                if (team.id === question.correctTeam.id) return base + "border-emerald-500 bg-emerald-500/10 text-emerald-400 shadow-lg";
+                if (selectedAnswer.id === team.id) return base + "border-rose-500 bg-rose-500/10 text-rose-400 animate-shake shadow-lg";
+                return base + "border-slate-700 bg-slate-900/50 text-slate-600 opacity-60";
+            };
+
+            const filteredGlossaryTeams = useMemo(() => {
+                return TEAMS.filter(t => t.name.toLowerCase().includes(searchTerm.toLowerCase()) || t.league.toLowerCase().includes(searchTerm.toLowerCase()))
+                            .sort((a, b) => a.name.localeCompare(b.name));
+            }, [searchTerm]);
+
+            // --- VIEWS ---
+            if (gameState === 'MENU') {
+                return (
+                    <div className="flex-1 flex flex-col items-center w-full animate-fadeIn pb-8">
+                        <div className="text-center mb-6">
+                            <h1 className="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-sky-400 tracking-tight mb-2">Crest Master</h1>
+                            <p className="text-slate-400 text-sm md:text-base">Survive the League & Unlock Divisions!</p>
+                        </div>
+
+                        <div className="w-full space-y-6 mb-8">
+                            {LEAGUE_STRUCTURE.map((country, idx) => (
+                                <div key={idx} className="bg-slate-800/40 rounded-2xl p-4 border border-slate-700/50">
+                                    <h3 className="text-slate-400 font-bold mb-3 uppercase tracking-wider text-xs">{country.country}</h3>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        {country.tiers.map(tier => {
+                                            const isUnlocked = unlockedLeagues.includes(tier.id);
+                                            return (
+                                                <button 
+                                                    key={tier.id} 
+                                                    onClick={() => startGame(tier.id)}
+                                                    className={`py-3 px-3 rounded-xl font-bold text-sm md:text-base transform transition-all flex items-center justify-center border border-white/10
+                                                        ${isUnlocked ? `${tier.style} hover:-translate-y-1 hover:scale-105 shadow-lg active:scale-95 text-white` : 'bg-slate-800 text-slate-500 cursor-not-allowed'}`}
+                                                >
+                                                    {!isUnlocked && <LockIcon />}
+                                                    {tier.name}
+                                                </button>
+                                            )
+                                        })}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <button onClick={() => setGameState('GLOSSARY')} className="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 py-3 px-8 rounded-xl font-bold flex items-center shadow-lg transition-colors active:scale-95 w-full justify-center">
+                            <BookIcon /> Full Club Glossary
+                        </button>
+                    </div>
+                );
+            }
+
+            if (gameState === 'PLAYING' && question) {
+                return (
+                    <div className="flex-1 flex flex-col w-full animate-fadeIn">
+                        {/* Header */}
+                        <div className="flex justify-between items-center mb-6 bg-slate-800/50 p-3 md:p-4 rounded-2xl border border-slate-700/50">
+                            <LivesDisplay lives={lives} />
+                            <div className="text-slate-400 font-medium text-sm md:text-base">
+                                Score: <span className="text-indigo-400 font-black text-xl">{score}</span>
+                                <span className="text-xs ml-1">/ {teamsPool.length}</span>
+                            </div>
+                            <button onClick={() => setGameState('MENU')} className="text-slate-500 hover:text-white transition-colors p-1 active:scale-95">
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            </button>
+                        </div>
+
+                        {/* Image area */}
+                        <div className="mb-6 w-full flex justify-center">
+                            <LogoImage team={question.correctTeam} sizeClass="w-40 h-40 md:w-48 md:h-48" />
+                        </div>
+
+                        {/* Choices */}
+                        <div className="space-y-3 w-full">
+                            {question.choices.map((team, idx) => (
+                                <button key={idx} onClick={() => handleAnswer(team)} disabled={selectedAnswer !== null} className={getButtonClass(team)}>
+                                    <span className="truncate pr-4">{team.name}</span>
+                                    {selectedAnswer && team.id === question.correctTeam.id && <CheckCircle />}
+                                    {selectedAnswer && team.id === selectedAnswer.id && team.id !== question.correctTeam.id && <XCircle />}
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Inline Fact File & Next Button */}
+                        {selectedAnswer && (
+                            <div className="mt-6 w-full animate-slideUp flex flex-col space-y-4 pb-8">
+                                <div className="bg-slate-800/90 rounded-2xl p-4 border border-indigo-500/30 shadow-lg shadow-indigo-900/20">
+                                    <h4 className="text-xs font-bold text-indigo-400 mb-2 uppercase tracking-widest flex items-center">
+                                        <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        Fact File: {question.correctTeam.name}
+                                    </h4>
+                                    <div className="text-sm text-slate-300 space-y-1">
+                                        <p><strong className="text-slate-100">Founded:</strong> {question.correctTeam.founded}</p>
+                                        <p><strong className="text-slate-100">Trophies:</strong> {question.correctTeam.trophies}</p>
+                                    </div>
+                                </div>
+
+                                <button 
+                                    onClick={handleNext}
+                                    className={`w-full py-4 rounded-xl font-bold text-lg md:text-xl text-white transition-all shadow-lg active:scale-95 border
+                                        ${lives === 0 ? 'bg-rose-600 hover:bg-rose-500 border-rose-400 shadow-rose-900/50' : 'bg-indigo-500 hover:bg-indigo-400 border-indigo-400 shadow-indigo-500/30 animate-pulseFast'}`}
+                                >
+                                    {lives === 0 ? 'Out of Lives! View Results 💀' : (question.isLast ? 'League Complete! 🎉' : 'Next Question ➡️')}
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                );
+            }
+
+            if (gameState === 'LEAGUE_COMPLETE' || gameState === 'GAME_OVER') {
+                const isWin = gameState === 'LEAGUE_COMPLETE';
+                return (
+                    <div className="flex-1 flex flex-col justify-center items-center w-full animate-[fadeIn_0.5s_ease-out]">
+                        <div className="bg-slate-800/80 backdrop-blur-lg p-6 md:p-8 w-full rounded-3xl shadow-2xl border border-slate-700 text-center">
+                            <div className="text-5xl md:text-6xl mb-4">{isWin ? '🏆' : '💀'}</div>
+                            <h2 className={`text-2xl md:text-3xl font-bold mb-2 ${isWin ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                {isWin ? 'League Conquered!' : 'Out of Lives!'}
+                            </h2>
+                            <p className="text-slate-400 text-sm md:text-base mb-6">
+                                League: <span className="text-white font-semibold">{selectedLeague}</span>
+                            </p>
+                            
+                            <div className="text-6xl md:text-7xl font-black text-transparent bg-clip-text bg-gradient-to-b from-indigo-400 to-sky-400 mb-1">
+                                {score}
+                            </div>
+                            <div className="text-slate-500 text-lg md:text-xl font-bold mb-8">Out of {teamsPool.length} Teams</div>
+
+                            {isWin && (
+                                <div className="mb-8 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl">
+                                    <p className="text-emerald-400 font-bold text-sm">New division unlocked in menu! 🔓</p>
+                                </div>
+                            )}
+                            
+                            <div className="space-y-3">
+                                <button onClick={() => startGame(selectedLeague)} className="w-full py-4 rounded-xl font-bold text-lg bg-indigo-500 text-white hover:bg-indigo-400 transition-colors shadow-lg active:scale-95">
+                                    Play Again
+                                </button>
+                                <button onClick={() => setGameState('MENU')} className="w-full py-4 rounded-xl font-bold text-lg bg-slate-700 text-white hover:bg-slate-600 transition-colors border border-slate-600 active:scale-95">
+                                    Back to Menu
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (gameState === 'GLOSSARY') {
+                return (
+                    <div className="flex-1 flex flex-col w-full h-full animate-fadeIn">
+                        <div className="sticky top-0 z-20 bg-slate-900 pb-4 pt-2">
+                            <div className="flex items-center mb-4">
+                                <button onClick={() => setGameState('MENU')} className="mr-3 text-slate-400 hover:text-white bg-slate-800 p-2 rounded-xl transition-colors">
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                                </button>
+                                <h2 className="text-xl font-bold text-white">Club Glossary</h2>
+                            </div>
+                            <input
+                                type="text"
+                                className="block w-full px-4 py-3 border border-slate-700 rounded-xl bg-slate-800 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                                placeholder="Search clubs..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto no-scrollbar pb-10">
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-2">
+                                {filteredGlossaryTeams.map(team => (
+                                    <div key={team.id} className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-3 flex flex-col items-center">
+                                        <LogoImage team={team} sizeClass="w-16 h-16 md:w-20 md:h-20" className="mb-2 bg-transparent shadow-none border-none p-0" />
+                                        <h3 className="text-white font-bold text-center text-xs md:text-sm leading-tight mb-1">{team.name}</h3>
+                                        <span className="text-[9px] uppercase font-bold text-indigo-400 bg-indigo-900/30 px-2 py-1 rounded text-center">{team.league}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            return null;
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
+
+
+```
